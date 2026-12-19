@@ -11,19 +11,20 @@ Erfasst Zyklustag bzw. Pillentag, Schlaf, Medikamenteneinnahme (Tabletten × mg)
 ## Aufbau
 | Datei | Zweck |
 |---|---|
-| `index.html` | Die ganze App (HTML, CSS, JavaScript) |
-| `manifest.webmanifest` | Name, Farben und Icons für «Zum Home-Bildschirm» |
-| `sw.js` | Offline-Unterstützung |
-| `_headers` | Sicherheits-Header für Cloudflare Pages |
-| `icons/`, `fonts/` | App-Icons und Schriften |
+| `public/index.html` | Die ganze App (HTML, CSS, JavaScript) |
+| `public/manifest.webmanifest` | Name, Farben und Icons für «Zum Home-Bildschirm» |
+| `public/sw.js` | Offline-Unterstützung |
+| `public/_headers` | Sicherheits-Header |
+| `wrangler.jsonc` | Cloudflare-Konfiguration |
+| `public/icons/`, `public/fonts/` | App-Icons und Schriften |
 
 ## Veröffentlichung
-Cloudflare Pages ist mit diesem Repository verbunden. Jeder Push auf `main` wird automatisch veröffentlicht.
-Build-Befehl: keiner. Ausgabeverzeichnis: `/`.
+Cloudflare Workers ist mit diesem Repository verbunden. Jeder Push auf `main` wird automatisch veröffentlicht.
+Build-Befehl: keiner. Bereitstellungsbefehl: `npx wrangler deploy` (liest `wrangler.jsonc`).
 
-**Bei jeder Änderung** in `sw.js` die Nummer in `CACHE` erhöhen (z.B. `stimmung-v2`), damit installierte Apps die neue Version laden.
+**Bei jeder Änderung** in `public/sw.js` die Nummer in `CACHE` erhöhen (z.B. `stimmung-v2`), damit installierte Apps die neue Version laden.
 
 ## Lokal testen
 ```
-npx serve .
+npx serve public
 ```

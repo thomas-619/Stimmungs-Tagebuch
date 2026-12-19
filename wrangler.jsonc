@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers: liefert den Ordner public/ als statische Web-App aus.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "stimmungs-tagebuch",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public"
+  }
+}
