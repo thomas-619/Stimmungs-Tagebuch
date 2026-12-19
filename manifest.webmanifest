@@ -1,0 +1,17 @@
+{
+  "name": "Stimmungs-Tagebuch",
+  "short_name": "Stimmung",
+  "description": "Tägliches Stimmungs- und Zyklustagebuch mit Schlaf und Medikamenteneinnahme.",
+  "lang": "de-CH",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf9fc",
+  "theme_color": "#4a1f4f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stimmungs-Tagebuch</title>
+<meta name="theme-color" content="#4a1f4f">
+<meta name="description" content="Tägliches Stimmungs- und Zyklustagebuch mit Schlaf und Medikamenteneinnahme. Die Daten bleiben auf dem Gerät.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stimmung">
+<style>
+@font-face{font-family:"Fraunces";font-weight:600;font-display:swap;src:url(fonts/fraunces-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Figtree";font-weight:400;font-display:swap;src:url(fonts/figtree-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Figtree";font-weight:600;font-display:swap;src:url(fonts/figtree-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Figtree";font-weight:700;font-display:swap;src:url(fonts/figtree-latin-700-normal.woff2) format("woff2")}
+/* Plan: Pflaumen-Kopfband mit Zyklusring als Bild, darunter eine Spalte zum Ausfüllen; feste Tab-Leiste unten */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf9fc,#151017);--surf:light-dark(#fff,#1f1822);--ink:light-dark(#241a28,#efe7f1);--mut:light-dark(#6c5f72,#a99bb0);--line:light-dark(#e6dfe9,#352b39);
+--plum:light-dark(#4a1f4f,#2c1430);--onplum:#f6ecf7;--rose:light-dark(#c2557a,#e58aab);--rosesoft:light-dark(#f8e3ea,#3d2230);--acc:light-dark(#0f7a72,#4fc7bb);--accsoft:light-dark(#dcf1ee,#16332f);
+--m1:light-dark(#b23a55,#e0607c);--m2:light-dark(#e7a1b2,#9a4d62);--m3:light-dark(#ddd5e0,#4a4050);--m4:light-dark(#8fd0c6,#2f7d73);--m5:light-dark(#127a70,#5cd0c3);
+--fd:"Fraunces",Georgia,serif;--fb:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--fb);overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:var(--fd);font-weight:600;margin:0;line-height:1.1;text-wrap:balance}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:600px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--plum);color:var(--onplum);padding-top:env(safe-area-inset-top,0px)}
+header .wrap{padding-block:18px 22px;display:flex;flex-direction:column;gap:14px}
+.brand{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.brand h1{font-size:clamp(26px,6vw,34px)}
+.saved{font-size:13px;opacity:.8;min-height:1em}
+.nav{display:flex;align-items:center;gap:8px}
+.nav b{flex:1;text-align:center;font-weight:600}
+.nav button{width:44px;height:44px;border-radius:50%;border:1px solid #ffffff40;background:#ffffff14;color:var(--onplum);font-size:20px;cursor:pointer}
+.nav button:disabled{opacity:.3;cursor:default}
+.hero{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center}
+.hero svg{width:150px;height:150px}
+.ph{font-family:var(--fd);font-size:22px}
+.hp{margin:4px 0 0;font-size:14px;opacity:.85}
+.zt{margin-top:8px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+.week div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px}
+.week s{display:block;width:100%;height:34px;border-radius:8px;background:#ffffff1f;text-decoration:none}
+.week .t s{outline:2px solid var(--onplum);outline-offset:1px}
+.hbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hb{border:1px solid #ffffff55;background:transparent;color:var(--onplum);border-radius:99px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:14px;min-height:40px}
+.hb.on{background:var(--rose);border-color:var(--rose);color:#fff}
+.zt{display:flex;align-items:center;gap:6px;font-size:14px}
+.zt button{width:36px;height:36px;border-radius:50%;border:1px solid #ffffff55;background:transparent;color:var(--onplum);cursor:pointer;font-size:18px}
+@media(max-width:380px){.hero{grid-template-columns:118px minmax(0,1fr);gap:12px}.hero svg{width:118px;height:118px}}
+</style>
+<header><div class="wrap" id="head"></div></header>
+
+<style>
+main .wrap{display:flex;flex-direction:column;gap:14px;padding-block:16px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{font-size:21px}
+.card h3{font-family:var(--fb);font-size:14px;font-weight:700;color:var(--mut)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mut{color:var(--mut)}.sm{font-size:14px}
+.num{font-variant-numeric:tabular-nums}
+.banner{background:var(--rosesoft);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+input[type=time],input[type=date],input[type=text],input[type=number],textarea,select{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+textarea{min-height:76px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 14px;cursor:pointer;font-size:15px;min-height:40px}
+.chip.on{background:var(--accsoft);border-color:var(--acc);color:var(--acc);font-weight:700}
+.chip.r.on{background:var(--rosesoft);border-color:var(--rose);color:var(--rose)}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.scale button{height:52px;border-radius:12px;border:2px solid transparent;cursor:pointer;font-weight:700;font-size:18px;color:var(--ink)}
+.scale button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--surf) inset}
+.scale+.leg{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.dose{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:start}
+.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:700;cursor:pointer;background:var(--acc);color:var(--surf);min-height:44px}
+.btn.g{background:transparent;color:var(--acc);border:1px solid var(--line)}
+.btn.d{background:var(--m1);color:#fff}
+.btn.s{padding:8px 12px;font-size:14px;min-height:38px}
+.link{background:none;border:0;color:var(--acc);font-weight:700;cursor:pointer;padding:6px 0;text-align:left}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.foot{font-size:13px;color:var(--mut);text-align:center}
+.err{color:var(--m1);font-size:14px;margin:0}
+input.tm{font-variant-numeric:tabular-nums;font-size:18px;letter-spacing:.02em}
+input.bad{border-color:var(--m1);outline:2px solid var(--m1)}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:52px}
+.opt span{font-size:14px;color:var(--mut)}
+.opt.on{border-color:var(--rose);background:var(--rosesoft)}
+.cbx{display:flex;gap:10px;align-items:flex-start;border-radius:12px;text-align:left}
+.cbx input{width:20px;height:20px;accent-color:var(--acc);flex:none;margin-top:2px}
+</style>
+<main><div class="wrap" id="app"></div></main>
+
+<style>
+.grid{overflow-x:auto;padding-bottom:4px}
+.gr{display:grid;grid-template-columns:58px repeat(var(--n),minmax(7px,1fr));gap:10px 2px;align-items:center;min-width:calc(58px + var(--n) * 9px)}
+.gr span{height:22px;border-radius:4px;background:var(--bg);border:1px solid var(--line);position:relative}
+.gr span.b::after{content:"";position:absolute;left:50%;bottom:-6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--rose)}
+.gr span.k::before{content:"";position:absolute;left:50%;top:-6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--acc)}
+.gr.wk{grid-template-columns:58px repeat(7,minmax(0,1fr));min-width:0;gap:10px 4px}
+.gr.wk span{height:28px}
+.gr i{font-style:normal;font-size:12px;color:var(--mut);white-space:nowrap}
+.gr em{font-style:normal;font-size:11px;color:var(--mut);text-align:center}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mut);align-items:center}
+.legend s{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;text-decoration:none}
+.bar{display:grid;grid-template-columns:118px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:14px;border-radius:7px;background:var(--bg);overflow:hidden;border:1px solid var(--line)}
+.bar .t b{display:block;height:100%;border-radius:7px}
+.bar .v{font-variant-numeric:tabular-nums;text-align:right;font-weight:700}
+.sub{font-size:13px;color:var(--mut);margin:-6px 0 2px 128px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.big div{display:flex;flex-direction:column}
+.big b{font-family:var(--fd);font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.big span{font-size:13px;color:var(--mut)}
+.find{font-family:var(--fd);font-size:22px;line-height:1.25}
+pre.out{white-space:pre-wrap;font:14px/1.5 var(--fb);background:var(--bg);border-radius:10px;padding:12px;margin:0;max-height:360px;overflow:auto}
+</style>
+
+<style>
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surf);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);z-index:5}
+nav.tabs button{background:none;border:0;padding:10px 4px 12px;color:var(--mut);font-weight:700;font-size:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:60px}
+nav.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}
+nav.tabs button.on{color:var(--rose)}
+</style>
+<nav class="tabs" id="tabs"></nav>
+
+<script>
+{
+const KEY='zyklus-tagebuch-v1';
+const TAGS=['ausgeglichen','fröhlich','energiegeladen','konzentriert','gereizt','traurig','ängstlich','angespannt','weinerlich','empfindlich','müde','antriebslos','überfordert','impulsiv'];
+const SIGNS=['Brustspannen','Blähbauch','Unterleibsziehen','Kopfweh','Heisshunger','Hautunreinheiten','veränderte Libido'];
+const BLEED=['leicht','mittel','stark'];
+const MOODL=['','sehr schlecht','eher schlecht','mittel','eher gut','sehr gut'];
+const MODES={natur:['Ich habe einen natürlichen Zyklus mit Blutung',''],pille:['Ich nehme die Pille mit Pause',''],keine:['Ich habe keine Blutung und keine Pillenpause','z.B. wegen Hormonspirale, Langzyklus, Implantat oder Wechseljahren']};
+const MODESHORT={natur:'Natürlicher Zyklus',pille:'Pille mit Pause',keine:'Ohne Blutung und Pillenpause'};
+const CNT=[0.5,1,1.5,2,2.5,3];
+const sigOn=()=>S.signs&&S.mode!=='pille';
+const PHASES=['Menstruation','Follikelphase','Eisprung','Lutealphase'];
+
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>key(new Date());
+const dt=k=>new Date(k+'T12:00');
+const add=(k,n)=>{const d=dt(k);d.setDate(d.getDate()+n);return key(d)};
+const diff=(a,b)=>Math.round((dt(b)-dt(a))/864e5);
+const fDay=k=>dt(k).toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'short'});
+const fShort=k=>dt(k).toLocaleDateString('de-CH',{day:'numeric',month:'numeric'});
+const toMin=t=>{if(!t)return null;const[a,b]=t.split(':').map(Number);return a*60+b};
+const fromMin=m=>pad(Math.floor(m/60)%24)+':'+pad(Math.round(m%60));
+const now=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const f1=n=>n==null?'–':n.toFixed(1).replace('.',',');
+const cnt=n=>String(n).replace('.',',');
+function normT(v){v=String(v||'').trim();if(!v)return '';let h,m;const p=v.split(/[:.,\s]/);
+  if(p.length>1){h=+p[0];m=+(p[1]||0)}else{const d=v.replace(/\D/g,'');if(!d)return null;if(d.length<=2){h=+d;m=0}else if(d.length===3){h=+d[0];m=+d.slice(1)}else{h=+d.slice(0,2);m=+d.slice(2,4)}}
+  if(isNaN(h)||isNaN(m)||h>23||m>59)return null;return pad(h)+':'+pad(m)}
+const pnum=s=>{const n=parseFloat(String(s??'').replace(',','.'));return isNaN(n)?null:n};
+const monday=k=>add(k,-((dt(k).getDay()+6)%7));
+function kw(k){const d=dt(k);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const w1=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-w1)/864e5-3+(w1.getDay()+6)%7)/7)}
+
+/* Beispieldaten: drei Zyklen mit Stimmungstief vor der Blutung */
+function sample(){
+  let s=11;const r=()=>{s=(s*9301+49297)%233280;return s/233280};
+  const t=today(),starts=[add(t,-84),add(t,-56),add(t,-27)],days={};
+  for(let i=84;i>=1;i--){
+    const k=add(t,-i);const st=starts.filter(x=>x<=k).pop();const zt=diff(st,k)+1;
+    const nx=starts.find(x=>x>k);const toNext=nx?diff(k,nx):28-zt+1;
+    let m=4;if(toNext<=6)m=r()<.6?2:3;else if(zt<=2)m=3;else if(r()<.2)m=5;
+    if(r()<.12)m=Math.max(1,m-1);
+    const tags=m>=4?['ausgeglichen',r()<.5?'konzentriert':'energiegeladen']:m===3?['müde']:['gereizt',r()<.5?'traurig':'empfindlich'];
+    const bed=22*60+40+Math.round((r()-.4)*70),h=toNext<=6?6+r()*1.2:6.8+r()*1.3;
+    const d={sleep:{from:fromMin(bed),to:fromMin(bed+h*60)},doses:[{t:fromMin(7*60+10+Math.round(r()*30)),n:1,str:30,mg:30}],mood:m,tags,text:''};
+    if(toNext<=6&&r()<.5)d.doses.push({t:'13:00',n:1,str:20,mg:20});
+    if(r()<.05)d.doses=[];
+    if(zt<=5)d.bleed=BLEED[zt<=1?1:zt<=3?2:0];
+    const sg=[];if(toNext<=6&&r()<.6)sg.push('Brustspannen');if(toNext<=4&&r()<.5)sg.push('Blähbauch');if(zt<=2&&r()<.6)sg.push('Unterleibsziehen');if(r()<.06)sg.push('Kopfweh');if(sg.length)d.signs=sg;
+    if(i===3)d.text='Streit bei der Arbeit, sehr dünnhäutig.';
+    days[k]=d;
+  }
+  days[t]={sleep:{from:'23:20',to:'06:35'},doses:[{t:'07:15',n:1,str:30,mg:30}],tags:[],text:''};
+  return {sample:true,mode:'natur',schema:21,signs:true,med:{name:'Elvanse',mg:[20,30,40,50,60,70]},len:28,starts,days};
+}
+let S;
+try{const raw=localStorage.getItem(KEY);S=raw?JSON.parse(raw):sample()}catch(e){S=sample()}
+if(S.mode===undefined)S.mode=S.pill?'pille':((S.starts||[]).length||Object.keys(S.days||{}).length?'natur':null);
+delete S.pill;if(S.schema==null)S.schema=21;if(S.signs==null)S.signs=false;
+let tm;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));msg('Gespeichert')}catch(e){msg('Speichern auf diesem Gerät nicht möglich')}}
+function msg(m){const el=document.getElementById('saved');if(!el)return;el.textContent=m;clearTimeout(tm);tm=setTimeout(()=>el.textContent='',1500)}
+
+const ui={tab:'heute',date:today(),wipe:false,imp:'',set:null,ob:{mode:null,schema:21,date:today(),signs:false}};
+const day=k=>S.days[k]||(S.days[k]={doses:[],tags:[],text:''});
+const getD=k=>S.days[k]||{doses:[],tags:[]};
+
+/* Zyklus und Packung */
+const starts=()=>[...S.starts].sort();
+function startOf(k){let s=null;starts().forEach(x=>{if(x<=k)s=x});return s}
+function zt(k){if(S.mode==='keine')return null;const s=startOf(k);return s?diff(s,k)+1:null}
+function cycleLens(){const st=starts(),l=[];for(let i=1;i<st.length;i++)l.push(diff(st[i-1],st[i]));return l}
+const pillN=()=>S.schema===24?24:21;
+function len(){if(S.mode==='pille')return 28;const l=cycleLens().filter(x=>x>=20&&x<=45);return l.length?Math.round(avg(l.slice(-3))):(S.len||28)}
+function phase(z){
+  if(z==null||S.mode!=='natur')return null;const L=len(),ov=Math.max(10,L-14);
+  if(z<=5)return 'Menstruation';if(z<ov-1)return 'Follikelphase';if(z<=ov+1)return 'Eisprung';return 'Lutealphase';
+}
+function pillState(z){if(z==null)return null;const n=pillN(),c=((z-1)%28)+1;return c<=n?{p:false,d:c}:{p:true,d:c-n}}
+const GROUPS=()=>S.mode==='pille'?['Einnahme Tag 1–7','Einnahme Tag 8–14',`Einnahme Tag 15–${pillN()}`,'Pause']:PHASES;
+function grpOf(k){
+  const z=zt(k);if(S.mode==='natur')return phase(z);
+  if(S.mode==='pille'){const s=pillState(z);if(!s)return null;const G=GROUPS();return s.p?G[3]:s.d<=7?G[0]:s.d<=14?G[1]:G[2]}
+  return null;
+}
+function nextStart(k){return starts().find(x=>x>k)||null}
+
+/* ---------- Kopf ---------- */
+function arc(r,a,b,L,color,w){const C=2*Math.PI*r,s=a/L*C,l=Math.max(0,(b-a)/L*C-2);return `<circle cx="75" cy="75" r="${r}" fill="none" stroke="${color}" stroke-width="${w}" stroke-dasharray="${l} ${C}" stroke-dashoffset="${-s}" transform="rotate(-90 75 75)"/>`}
+function ring(z){
+  const R=62;let L=len(),pos=z,label='ZT',num=z??'?',segs='';
+  if(S.mode==='pille'){const s=pillState(z),n=pillN();L=28;segs=arc(R+12,0,n,L,'#ffffff55',4)+arc(R+12,n,28,L,'var(--rose)',4);if(s){pos=s.p?n+s.d:s.d;label=s.p?'Pause Tag':'Pillentag';num=s.d}}
+  else{const ov=Math.max(10,L-14);segs=arc(R+12,0,5,L,'var(--rose)',4)+arc(R+12,5,ov-2,L,'#ffffff30',4)+arc(R+12,ov-2,ov+1,L,'#f3c6d6',4)+arc(R+12,ov+1,L,L,'#ffffff55',4)}
+  const C=2*Math.PI*R,frac=pos?Math.min(1,pos/L):0;
+  return `<svg viewBox="0 0 150 150" role="img" aria-label="${label} ${num}">
+  <circle cx="75" cy="75" r="${R}" fill="none" stroke="#ffffff22" stroke-width="10"/>
+  <circle cx="75" cy="75" r="${R}" fill="none" stroke="var(--rose)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${frac*C} ${C}" transform="rotate(-90 75 75)"/>${segs}
+  <text x="75" y="66" text-anchor="middle" fill="var(--onplum)" font-family="Figtree,sans-serif" font-size="12" opacity=".8">${label}</text>
+  <text x="75" y="100" text-anchor="middle" fill="var(--onplum)" font-family="Fraunces,Georgia,serif" font-size="40" font-weight="600">${num}</text></svg>`;
+}
+function weekStrip(k){
+  const m=monday(k),t=today();
+  return `<div class="week">${['Mo','Di','Mi','Do','Fr','Sa','So'].map((l,i)=>{const d=add(m,i),e=S.days[d];return `<div class="${d===k?'t':''}"><s style="${d<=t&&e&&e.mood?`background:var(--m${e.mood})`:''}${d>t?';opacity:.35':''}"></s>${l}</div>`}).join('')}</div>`;
+}
+function head(){
+  const k=ui.date,isT=k===today();
+  let h=`<div class="brand"><h1>Stimmungs-Tagebuch</h1><span class="saved" id="saved" aria-live="polite"></span></div>`;
+  if(ui.tab!=='heute'||!S.mode)return h;
+  h+=`<div class="nav"><button data-a="prev" aria-label="Vorheriger Tag">‹</button><b>${isT?'Heute, ':''}${fDay(k)}</b><button data-a="next" aria-label="Nächster Tag" ${isT?'disabled':''}>›</button></div>`;
+  if(S.mode==='keine')return h+`<div><div class="ph">Kalenderwoche ${kw(k)}</div><p class="hp">Deine Stimmung diese Woche</p>${weekStrip(k)}</div>`;
+  const z=zt(k),isStart=S.starts.includes(k),pill=S.mode==='pille';
+  h+=`<div class="hero">${ring(z)}<div>`;
+  if(z==null)h+=`<div class="ph">${pill?'Pillentag':'Zyklustag'} noch unbekannt</div><p class="hp">${pill?'Trag ein, wann du die aktuelle Packung angefangen hast.':'Trag ein, wann deine letzte Blutung begonnen hat.'}</p>`;
+  else{const s=pill?pillState(z):null;
+    h+=`<div class="ph">${pill?(s.p?'Pillenpause':'Einnahmetage'):phase(z)}</div><p class="hp">${pill?`Schema ${pillN()}/${28-pillN()}`:`Zykluslänge ca. ${len()} Tage`}</p>
+    <div class="zt"><button data-a="zt-" aria-label="Tag verringern">−</button><span>${pill?'Tag':'ZT'} korrigieren</span><button data-a="zt+" aria-label="Tag erhöhen">+</button></div>`}
+  h+=`<div class="hbtns"><button class="hb ${isStart?'on':''}" data-a="start">${isStart?(pill?'✓ Neue Packung heute':'✓ Neuer Zyklus heute'):(pill?'Neue Packung angefangen':'Neuer Zyklus hat begonnen')}</button></div></div></div>`;
+  return h;
+}
+
+/* ---------- Einstieg ---------- */
+function vStart(){
+  const o=ui.ob;
+  let h=`<section class="card"><h2>Willkommen</h2><p style="margin:0">Damit das Tagebuch zu dir passt: Was trifft auf dich zu?</p>
+  <div class="opts">${Object.entries(MODES).map(([k,[l,hint]])=>`<button class="opt ${o.mode===k?'on':''}" data-a="ob-mode" data-v="${k}"><b>${l}</b>${hint?`<span>${hint}</span>`:''}</button>`).join('')}</div>`;
+  if(o.mode==='pille')h+=`<span class="sm mut">Welches Schema hat deine Pille?</span><div class="chips">${[21,24].map(n=>`<button class="chip ${o.schema===n?'on':''}" data-a="ob-schema" data-v="${n}">${n} Tage Pille, ${28-n} Tage Pause</button>`).join('')}</div>
+    <p class="sm mut" style="margin:0">Nimmst du die Pille ohne Pause durch? Dann wähle «keine Blutung und keine Pillenpause».</p>`;
+  if(o.mode==='natur'||o.mode==='pille')h+=`<label class="f">${o.mode==='pille'?'Erster Tag der aktuellen Packung':'Erster Tag der letzten Blutung'}<input type="date" id="ob-date" max="${today()}" value="${esc(o.date)}"></label>`;
+  if(o.mode)h+=`${o.mode==='pille'?'':`<label class="chip ${o.signs?'on':''} cbx"><input type="checkbox" id="ob-signs" ${o.signs?'checked':''}><span><b>Körperzeichen erfassen</b> (optional)<br><span class="sm mut">z.B. Brustspannen, Blähbauch, Kopfweh. Hilft, hormonelle Muster zu erkennen.</span></span></label>`}
+    <button class="btn" data-a="ob-go">Los geht's</button>`;
+  h+=`<p class="sm mut" style="margin:0">Du kannst das später unter «Teilen» → «Einstellungen» ändern.</p></section>`;
+  return h;
+}
+
+/* ---------- Heute ---------- */
+function vHeute(){
+  if(!S.mode)return vStart();
+  const k=ui.date,d=getD(k);let h='';
+  if(S.sample)h+=`<div class="banner"><div><b>Beispieldaten:</b> Du siehst drei erfundene Zyklen, damit die Auswertung etwas zeigt.</div><div><button class="btn s" data-a="clear">Leeren und selbst starten</button></div></div>`;
+  if(S.mode!=='keine'&&!S.starts.length)h+=`<section class="card"><h2>${S.mode==='pille'?'Aktuelle Packung':'Letzte Blutung'}</h2><label class="f">${S.mode==='pille'?'Wann hast du die aktuelle Packung angefangen?':'Wann hat deine letzte Blutung begonnen?'}<input type="date" id="first" max="${today()}" value="${today()}"></label><button class="btn" data-a="first">Speichern</button></section>`;
+
+  if(S.mode==='natur')h+=`<section class="card"><div class="row"><h2>Blutung</h2><span class="sm mut">optional</span></div>
+  <div class="chips">${BLEED.map(b=>`<button class="chip r ${d.bleed===b?'on':''}" data-a="bleed" data-v="${b}">${b}</button>`).join('')}</div></section>`;
+
+  if(sigOn())h+=`<section class="card"><div class="row"><h2>Körperzeichen</h2><span class="sm mut">optional</span></div>
+  <div class="chips">${SIGNS.map(t=>`<button class="chip ${(d.signs||[]).includes(t)?'on':''}" data-a="sign" data-v="${t}">${t}</button>`).join('')}</div></section>`;
+
+  const sl=d.sleep||{};const dur=sl.from&&sl.to?((toMin(sl.to)-toMin(sl.from)+1440)%1440)/60:null;
+  h+=`<section class="card"><div class="row"><h2>Schlaf letzte Nacht</h2><span class="sm mut num">${dur!=null?f1(dur)+' Std.':''}</span></div>
+  <div class="g2"><label class="f">Eingeschlafen<input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="z.B. 10:20" class="tm" id="s-from" value="${esc(sl.from||'')}"></label><label class="f">Aufgewacht<input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="z.B. 10:20" class="tm" id="s-to" value="${esc(sl.to||'')}"></label></div></section>`;
+
+  const ds=d.doses||[];const mgs=S.med.mg;
+  h+=`<section class="card"><div class="row"><h2>${esc(S.med.name)}</h2><span class="sm mut num">${ds.length?ds.reduce((a,x)=>a+(x.mg||0),0)+' mg heute':''}</span></div>`;
+  [0,1].forEach(i=>{
+    const x=ds[i];
+    if(!x){if(i===0||ds.length===1)h+=`<button class="btn ${i?'g':''}" data-a="dose-add">${i?'+ 2. Einnahme':'Einnahme erfassen'}</button>`;return}
+    const n=x.n??1,st=x.str??x.mg;
+    h+=`<div class="row"><h3>${i+1}. Einnahme</h3><span class="sm num"><b>${cnt(n)} Tbl. à ${st} mg = ${x.mg} mg</b></span></div>
+    <label class="f">Uhrzeit<input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="z.B. 10:20" class="tm" id="d-t${i}" value="${esc(x.t||'')}"></label>
+    <span class="sm mut">Anzahl Tabletten</span><div class="chips">${CNT.map(c=>`<button class="chip ${n===c?'on':''}" data-a="dose-n" data-i="${i}" data-v="${c}">${cnt(c)}</button>`).join('')}</div>
+    <span class="sm mut">mg pro Tablette</span><div class="chips">${mgs.map(m=>`<button class="chip ${st===m?'on':''}" data-a="dose-str" data-i="${i}" data-v="${m}">à ${m} mg</button>`).join('')}</div>
+    <button class="link sm" data-a="dose-del" data-i="${i}">${i+1}. Einnahme entfernen</button>`;
+  });
+  const prev=getD(add(k,-1)).doses||[];
+  if(!ds.length&&prev.length)h+=`<button class="link" data-a="dose-copy">Wie gestern: ${prev.map(x=>esc(x.t)+' · '+cnt(x.n??1)+' Tbl. à '+(x.str??x.mg)+' mg').join(', ')}</button>`;
+  h+=`</section>`;
+
+  h+=`<section class="card"><h2>Stimmung</h2>
+  <div class="scale">${[1,2,3,4,5].map(v=>`<button class="${d.mood===v?'on':''}" style="background:var(--m${v})" data-a="mood" data-v="${v}" aria-label="${MOODL[v]}">${v}</button>`).join('')}</div>
+  <div class="leg"><span>1 sehr schlecht</span><span>5 sehr gut</span></div>
+  <h3>Was passt heute?</h3>
+  <div class="chips">${TAGS.map(t=>`<button class="chip ${(d.tags||[]).includes(t)?'on':''}" data-a="tag" data-v="${t}">${t}</button>`).join('')}</div>
+  <label class="f">In eigenen Worten<textarea id="txt" placeholder="Was war heute los? Wie hast du dich gefühlt?">${esc(d.text||'')}</textarea></label></section>`;
+  return h;
+}
+
+/* ---------- Auswertung ---------- */
+function cycles(){
+  const st=starts(),t=today();
+  return st.map((s,i)=>{const e=st[i+1]?add(st[i+1],-1):t;const n=diff(s,e)+1;return {s,e,n,done:!!st[i+1]}}).filter(c=>c.n>0);
+}
+function analyse(){
+  const ks=Object.keys(S.days).filter(k=>k<=today()).sort();
+  const G=S.mode==='keine'?[]:GROUPS(),byG={},tagG={},sleepG={},mgG={};
+  G.forEach(p=>{byG[p]=[];tagG[p]={};sleepG[p]=[];mgG[p]=[]});
+  const A=[],B=[],sl=[],mg=[],mt=[],moods=[],sigM=[],noSigM=[],sigF={};let two=0,taken=0,sigDays=0;
+  const cut=add(today(),-27);
+  ks.forEach(k=>{const d=S.days[k],p=grpOf(k);
+    const s=d.sleep||{};const h=s.from&&s.to?((toMin(s.to)-toMin(s.from)+1440)%1440)/60:null;
+    const ds=d.doses||[],tot=ds.reduce((a,x)=>a+(x.mg||0),0);
+    if(h!=null)sl.push({k,h});if(ds.length){taken++;mg.push(tot);if(ds[0].t)mt.push(toMin(ds[0].t));if(ds.length>1)two++}
+    if(d.mood)moods.push({k,m:d.mood});
+    const sg=d.signs||[];if(sg.length){sigDays++;sg.forEach(x=>sigF[x]=(sigF[x]||0)+1)}
+    if(d.mood&&sigOn())(sg.length?sigM:noSigM).push(d.mood);
+    if(p){if(d.mood)byG[p].push(d.mood);(d.tags||[]).forEach(t=>tagG[p][t]=(tagG[p][t]||0)+1);if(h!=null)sleepG[p].push(h);if(ds.length)mgG[p].push(tot)}
+    if(!d.mood)return;
+    if(S.mode==='natur'){const nx=nextStart(k);if(nx)(diff(k,nx)<=7?A:B).push(d.mood)}
+    else if(S.mode==='pille'){const st=pillState(zt(k));if(st)(st.p?A:B).push(d.mood)}
+    else (k>=cut?A:B).push(d.mood);
+  });
+  const satBy=Object.fromEntries(moods.map(x=>[x.k,x.m]));const lo=[],hi=[];
+  sl.forEach(x=>{if(satBy[x.k]!=null)(x.h<6.5?lo:hi).push(satBy[x.k])});
+  return {ks,G,byG,tagG,sleepG,mgG,A,B,sl,mg,mt,two,taken,moods,lo,hi,sigM,noSigM,sigF,sigDays};
+}
+const CMP={natur:['7 Tage vor der Blutung','übrige Tage'],pille:['Pausentage','Einnahmetage'],keine:['letzte 4 Wochen','davor']};
+function finding(a){
+  const [la,lb]=CMP[S.mode],p=avg(a.A),r=avg(a.B),d=p!=null&&r!=null?r-p:0;
+  if(S.mode==='natur')return d>=.5?'In den 7 Tagen vor der Blutung ist die Stimmung deutlich tiefer.':d<=-.5?'In den 7 Tagen vor der Blutung ist die Stimmung eher besser.':'Die Stimmung vor der Blutung unterscheidet sich kaum vom Rest des Zyklus.';
+  if(S.mode==='pille')return d>=.5?'In der Pillenpause ist die Stimmung deutlich tiefer.':d<=-.5?'In der Pillenpause ist die Stimmung eher besser.':'Pause und Einnahmetage unterscheiden sich in der Stimmung kaum.';
+  return d>=.5?'Die letzten 4 Wochen waren tiefer als die Zeit davor.':d<=-.5?'Die letzten 4 Wochen waren besser als die Zeit davor.':'Die Stimmung ist über die Wochen ähnlich geblieben.';
+}
+function cell(k){const d=S.days[k];return `<span class="${d&&d.bleed?'b':''} ${d&&d.signs&&d.signs.length?'k':''}" style="${d&&d.mood?`background:var(--m${d.mood});border-color:transparent`:''}" title="${fShort(k)}${d&&d.mood?', Stimmung '+d.mood:''}${d&&d.signs&&d.signs.length?', '+esc(d.signs.join(', ')):''}"></span>`}
+function cycleRaster(cs){
+  const maxN=Math.max(28,...cs.map(c=>c.n)),pill=S.mode==='pille',n=pillN();
+  let h=`<div class="gr" style="--n:${maxN}"><i></i>${Array.from({length:maxN},(_,i)=>`<em>${pill?(i===0?'1':i===n?'P':''):((i+1)%7===1?i+1:'')}</em>`).join('')}`;
+  cs.slice(-8).forEach(c=>{h+=`<i>ab ${fShort(c.s)}</i>`;for(let i=0;i<maxN;i++)h+=i>=c.n?`<span style="visibility:hidden"></span>`:cell(add(c.s,i))});
+  return h+`</div>`;
+}
+function weekRaster(a){
+  const t=today(),m=monday(t);const first=a.ks.length?monday(a.ks[0]):m;const W=Math.min(12,Math.round(diff(first,m)/7)+1);
+  let h=`<div class="gr wk"><i></i>${['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<em>${x}</em>`).join('')}`;
+  for(let w=W-1;w>=0;w--){const s=add(m,-7*w);h+=`<i>KW ${kw(s)}</i>`;for(let i=0;i<7;i++){const k=add(s,i);h+=k>t?`<span style="visibility:hidden"></span>`:cell(k)}}
+  return h+`</div>`;
+}
+function vZyklus(){
+  if(!S.mode)return `<section class="card"><p style="margin:0">Beantworte zuerst unter «Heute» die Einstiegsfrage.</p></section>`;
+  const a=analyse(),cs=cycles(),[la,lb]=CMP[S.mode];let h='';
+  if(S.sample)h+=`<div class="banner"><div><b>Beispieldaten</b> – erfundene Zyklen zur Ansicht.</div></div>`;
+  h+=`<section class="card">`;
+  if(a.A.length>=4&&a.B.length>=4){
+    h+=`<p class="find" style="margin:0">${finding(a)}</p><div class="big"><div><b>${f1(avg(a.A))}</b><span>Ø Stimmung ${la}</span></div><div><b>${f1(avg(a.B))}</b><span>Ø ${lb}</span></div>${S.mode!=='keine'?`<div><b>${cs.filter(c=>c.done).length}</b><span>${S.mode==='pille'?'abgeschlossene Packungen':'abgeschlossene Zyklen'}</span></div>`:''}</div>`;
+  } else h+=`<p class="find" style="margin:0">Noch zu wenig Daten für einen Vergleich.</p><p class="sm mut" style="margin:0">${S.mode==='natur'?'Nach einem vollständigen Zyklus mit Stimmungseinträgen zeigt sich hier, ob sich die Tage vor der Blutung unterscheiden.':S.mode==='pille'?'Nach einer vollständigen Packung mit Stimmungseinträgen zeigt sich hier, ob sich die Pause von den Einnahmetagen unterscheidet.':'Nach gut 5 Wochen mit Einträgen zeigt sich hier, wie sich deine Stimmung entwickelt.'}</p>`;
+  h+=`</section>`;
+
+  const dots=`${S.mode==='natur'?'Punkt unten = Blutung.':''}${sigOn()?' Punkt oben = Körperzeichen.':''}`;
+  h+=`<section class="card"><h2>${S.mode==='keine'?'Stimmung pro Woche':S.mode==='pille'?'Stimmung pro Packung':'Stimmung pro Zyklustag'}</h2>
+  <p class="sm mut" style="margin:0">${S.mode==='keine'?'Jede Zeile ist eine Kalenderwoche.':S.mode==='pille'?'Jede Zeile ist eine Packung, P = Beginn der Pause.':'Jede Zeile ist ein Zyklus.'} ${dots}</p>
+  <div class="grid">${S.mode==='keine'?weekRaster(a):cycleRaster(cs)}</div>
+  <div class="legend">${[1,2,3,4,5].map(v=>`<span><s style="background:var(--m${v})"></s>${v}</span>`).join('')}<span><s style="background:var(--bg);border:1px solid var(--line)"></s>kein Eintrag</span></div></section>`;
+
+  if(a.G.length){
+    h+=`<section class="card"><h2>${S.mode==='pille'?'Einnahme und Pause':'Stimmung pro Zyklusphase'}</h2>`;
+    a.G.forEach(p=>{const v=avg(a.byG[p]);const top=Object.entries(a.tagG[p]).sort((x,y)=>y[1]-x[1]).slice(0,3).map(x=>x[0]);const c=v==null?3:Math.round(v);
+      h+=`<div class="bar"><span>${p}</span><span class="t"><b style="width:${v==null?0:v/5*100}%;background:var(--m${c})"></b></span><span class="v">${f1(v)}</span></div>
+      <p class="sub">${top.length?top.join(', '):'keine Einträge'}${a.sleepG[p].length?' · Schlaf Ø '+f1(avg(a.sleepG[p]))+' Std.':''}${a.mgG[p].length?' · '+esc(S.med.name)+' Ø '+Math.round(avg(a.mgG[p]))+' mg':''}</p>`});
+    h+=`<p class="sm mut" style="margin:0">${S.mode==='pille'?'Die Pille unterdrückt den Eisprung, deshalb gibt es keine Zyklusphasen. Verglichen werden die Einnahmewochen und die Pause.':'Die Phasen sind aus der durchschnittlichen Zykluslänge geschätzt.'}</p></section>`;
+  }
+
+  if(sigOn()){const sf=Object.entries(a.sigF).sort((x,y)=>y[1]-x[1]);const mx=sf.length?sf[0][1]:1;
+    h+=`<section class="card"><div class="row"><h2>Körperzeichen</h2><span class="sm mut">an ${a.sigDays} ${a.sigDays===1?'Tag':'Tagen'}</span></div>
+    ${sf.length?sf.map(([n,c])=>`<div class="bar"><span>${esc(n)}</span><span class="t"><b style="width:${c/mx*100}%;background:var(--acc)"></b></span><span class="v">${c}×</span></div>`).join(''):'<p class="sm mut" style="margin:0">Noch keine erfasst.</p>'}
+    ${a.sigM.length>=3&&a.noSigM.length>=3?`<p class="sm" style="margin:0">An Tagen mit Körperzeichen lag die Stimmung bei Ø ${f1(avg(a.sigM))}, sonst bei ${f1(avg(a.noSigM))}.</p>`:''}</section>`;
+  }
+
+  const mt=a.mt.slice().sort((x,y)=>x-y);
+  h+=`<section class="card"><h2>Schlaf und ${esc(S.med.name)}</h2><div class="big">
+    <div><b>${f1(avg(a.sl.map(x=>x.h)))}</b><span>Std. Schlaf im Schnitt</span></div>
+    <div><b>${a.mg.length?Math.round(avg(a.mg)):'–'}</b><span>mg pro Tag im Schnitt</span></div>
+    <div><b>${mt.length?fromMin(mt[Math.floor(mt.length/2)]):'–'}</b><span>typische 1. Einnahme</span></div>
+    <div><b>${a.two}</b><span>Tage mit 2. Einnahme</span></div></div>`;
+  if(a.lo.length>=3&&a.hi.length>=3)h+=`<p class="sm" style="margin:0">Nach Nächten unter 6,5 Std. lag die Stimmung bei Ø ${f1(avg(a.lo))}, sonst bei ${f1(avg(a.hi))}.</p>`;
+  h+=`</section>`;
+  return h;
+}
+
+/* ---------- Teilen & Einstellungen ---------- */
+function summary(){
+  if(!S.mode)return 'Noch keine Einträge.';
+  const a=analyse(),[la,lb]=CMP[S.mode],L=[];
+  L.push('Stimmungs-Tagebuch – Zusammenfassung');if(a.ks.length)L.push(`Zeitraum: ${fShort(a.ks[0])}.–${fShort(a.ks[a.ks.length-1])}. (${a.ks.length} Tage erfasst)`);
+  L.push('Situation: '+MODESHORT[S.mode]+(S.mode==='pille'?`, Schema ${pillN()}/${28-pillN()}`:S.mode==='natur'?`, Zykluslänge Ø ${len()} Tage`+(cycleLens().length?` (${cycleLens().join(', ')})`:''):''));L.push('');
+  L.push('STIMMUNG (1–5)');
+  if(a.A.length&&a.B.length){L.push(`- ${la}: Ø ${f1(avg(a.A))}`);L.push(`- ${lb}: Ø ${f1(avg(a.B))}`)}
+  a.G.forEach(p=>{const top=Object.entries(a.tagG[p]).sort((x,y)=>y[1]-x[1]).slice(0,3).map(x=>x[0]);L.push(`- ${p}: Ø ${f1(avg(a.byG[p]))}${top.length?' ('+top.join(', ')+')':''}`)});L.push('');
+  if(sigOn()){L.push('KÖRPERZEICHEN');const sf=Object.entries(a.sigF).sort((x,y)=>y[1]-x[1]);L.push(sf.length?'- '+sf.map(([n,c])=>`${n} ${c}×`).join(', '):'- keine erfasst');
+    if(a.sigM.length>=3&&a.noSigM.length>=3)L.push(`- Stimmung an Tagen mit Körperzeichen Ø ${f1(avg(a.sigM))}, sonst ${f1(avg(a.noSigM))}`);L.push('')}
+  L.push(S.med.name.toUpperCase());L.push(`- Ø ${a.mg.length?Math.round(avg(a.mg)):'–'} mg/Tag, an ${a.taken} Tagen eingenommen, ${a.two}× mit 2. Einnahme`);
+  a.G.forEach(p=>{if(a.mgG[p].length)L.push(`- ${p}: Ø ${Math.round(avg(a.mgG[p]))} mg`)});L.push('');
+  L.push('SCHLAF');L.push(`- Ø ${f1(avg(a.sl.map(x=>x.h)))} Std.`);if(a.lo.length>=3&&a.hi.length>=3)L.push(`- Stimmung nach <6,5 Std. Schlaf Ø ${f1(avg(a.lo))}, sonst ${f1(avg(a.hi))}`);
+  const notes=a.ks.filter(k=>S.days[k].text).slice(-15).map(k=>{const z=zt(k),s=S.mode==='pille'?pillState(z):null;const tag=S.mode==='natur'?` (ZT ${z??'?'})`:s?` (${s.p?'Pause':'Pillentag'} ${s.d})`:'';return `- ${fShort(k)}${tag}: ${S.days[k].text}`});
+  if(notes.length){L.push('');L.push('NOTIZEN');notes.forEach(n=>L.push(n))}
+  return L.join('\n');
+}
+function vTeilen(){
+  const f=ui.set||(ui.set={name:S.med.name,mg:S.med.mg.join(', '),mode:S.mode||'natur',schema:S.schema,len:S.len||28,signs:S.signs});
+  return `<section class="card"><h2>Für die Konsultation</h2><p class="sm mut" style="margin:0">Kopiere die Zusammenfassung und schicke sie deiner Ärztin oder deinem Arzt.</p>
+  <pre class="out" id="sum">${esc(summary())}</pre><button class="btn" data-a="copy" data-t="sum">Zusammenfassung kopieren</button></section>
+  <section class="card"><h2>Einstellungen</h2>
+  <label class="f">Was trifft auf dich zu?<select id="set-mode">${Object.entries(MODESHORT).map(([k,l])=>`<option value="${k}" ${f.mode===k?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label class="f">Pillenschema (nur bei Pille)<select id="set-schema">${[21,24].map(n=>`<option value="${n}" ${f.schema===n?'selected':''}>${n} Tage Pille, ${28-n} Tage Pause</option>`).join('')}</select></label>
+  <label class="f">Zykluslänge, solange noch keine Zyklen erfasst sind (nur natürlicher Zyklus)<input type="number" id="set-len" min="20" max="45" value="${esc(f.len)}"></label>
+  <label class="chip ${f.signs?'on':''} cbx"><input type="checkbox" id="set-signs" ${f.signs?'checked':''}><span><b>Körperzeichen erfassen</b> (optional, nicht bei Pille)</span></label>
+  <label class="f">Name des Medikaments<input type="text" id="set-name" value="${esc(f.name)}" placeholder="z.B. Elvanse"></label>
+  <label class="f">Tablettenstärken in mg, mit Komma getrennt<input type="text" id="set-mg" value="${esc(f.mg)}" inputmode="decimal"></label>
+  <p class="err" id="set-err"></p><button class="btn" data-a="set-save">Einstellungen speichern</button></section>
+  <section class="card"><h2>Hilfe im Notfall</h2><p class="sm" style="margin:0">Bei starken Beschwerden oder Gedanken, dir etwas anzutun, hol sofort Hilfe.</p>
+  <div class="big"><div><b>143</b><span>Die Dargebotene Hand, rund um die Uhr</span></div><div><b>144</b><span>Notruf Sanität</span></div><div><b>147</b><span>Pro Juventute, für Jugendliche</span></div></div>
+  <p class="sm mut" style="margin:0">Du kannst dich auch jederzeit bei deiner Praxis melden.</p></section>
+  <section class="card"><h2>Sicherung</h2><p class="sm mut" style="margin:0">Deine Daten bleiben nur auf diesem Gerät. Kopiere die Sicherung ab und zu, z.B. in eine Notiz.</p>
+  <button class="btn g" data-a="copy" data-t="json">Sicherung kopieren</button><pre class="out" id="json" hidden>${esc(JSON.stringify(S))}</pre>
+  <label class="f">Sicherung einfügen<textarea id="imp" placeholder="Kopierte Sicherung hier einfügen"></textarea></label>
+  <button class="btn g" data-a="import">Sicherung wiederherstellen</button><p class="sm" style="margin:0">${esc(ui.imp)}</p></section>
+  <section class="card"><h2>Alle Daten löschen</h2>${ui.wipe?`<p class="sm" style="margin:0">Wirklich alle Einträge löschen? Das lässt sich nicht rückgängig machen.</p><div class="acts"><button class="btn d" data-a="wipe-ok">Endgültig löschen</button><button class="btn g" data-a="wipe-no">Abbrechen</button></div>`:`<button class="btn g" data-a="wipe">Daten löschen …</button>`}</section>`;
+}
+
+/* ---------- Rahmen ---------- */
+const ICON={heute:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>',zyklus:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8"/>',teilen:'<path d="M12 4v11M7 9l5-5 5 5M5 15v4h14v-4"/>'};
+function render(){
+  document.getElementById('head').innerHTML=head();
+  document.getElementById('app').innerHTML=({heute:vHeute,zyklus:vZyklus,teilen:vTeilen})[ui.tab]();
+  const lbl={heute:'Heute',zyklus:S.mode==='keine'?'Verlauf':'Auswertung',teilen:'Teilen'};
+  document.getElementById('tabs').innerHTML=Object.keys(ICON).map(k=>`<button class="${ui.tab===k?'on':''}" data-a="tab" data-v="${k}" aria-current="${ui.tab===k?'page':'false'}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${lbl[k]}</button>`).join('');
+}
+const tog=(arr,v)=>{const i=arr.indexOf(v);i<0?arr.push(v):arr.splice(i,1)};
+function setZt(k,n){if(n<1)return;const s=startOf(k);if(s)S.starts=S.starts.filter(x=>x!==s);const ns=add(k,-(n-1));if(!S.starts.includes(ns))S.starts.push(ns);S.starts.sort()}
+function readOb(){const d=document.getElementById('ob-date'),s=document.getElementById('ob-signs');if(d)ui.ob.date=d.value;if(s)ui.ob.signs=s.checked}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,k=ui.date;let d;
+  switch(a){
+    case 'tab':ui.tab=v;ui.set=null;ui.wipe=false;scrollTo(0,0);break;
+    case 'prev':ui.date=add(k,-1);break;
+    case 'next':if(k<today())ui.date=add(k,1);break;
+    case 'ob-mode':readOb();ui.ob.mode=v;break;
+    case 'ob-schema':readOb();ui.ob.schema=+v;break;
+    case 'ob-go':{readOb();const o=ui.ob;S.mode=o.mode;S.schema=o.schema;S.signs=o.signs;if(o.mode!=='keine'&&o.date&&!S.starts.includes(o.date)){S.starts.push(o.date);S.starts.sort()}ui.date=today();save();scrollTo(0,0);break}
+    case 'start':if(S.starts.includes(k))S.starts=S.starts.filter(x=>x!==k);else{S.starts.push(k);S.starts.sort()}save();break;
+    case 'zt-':{const z=zt(k);if(S.mode==='pille'){const c=((z-1)%28)+1;setZt(k,z-(c>1?1:0))}else setZt(k,z-1);save();break}
+    case 'zt+':setZt(k,zt(k)+1);save();break;
+    case 'first':{const v2=document.getElementById('first').value;if(!v2)return;S.starts.push(v2);S.starts.sort();save();break}
+    case 'bleed':d=day(k);d.bleed=d.bleed===v?undefined:v;save();break;
+    case 'sign':d=day(k);tog(d.signs||(d.signs=[]),v);save();break;
+    case 'dose-add':{d=day(k);const prev=getD(add(k,-1)).doses||[];const i=d.doses.length;const p=prev[i];const n=p?(p.n??1):1,st=p?(p.str??p.mg):S.med.mg[Math.min(1,S.med.mg.length-1)];d.doses.push({t:k===today()?now():(p?p.t:i?'13:00':'07:30'),n,str:st,mg:n*st});save();break}
+    case 'dose-copy':day(k).doses=(getD(add(k,-1)).doses||[]).map(x=>({...x}));save();break;
+    case 'dose-n':{const x=day(k).doses[+b.dataset.i];x.str=x.str??x.mg;x.n=+v;x.mg=x.n*x.str;save();break}
+    case 'dose-str':{const x=day(k).doses[+b.dataset.i];x.n=x.n??1;x.str=+v;x.mg=x.n*x.str;save();break}
+    case 'dose-del':day(k).doses.splice(+b.dataset.i,1);save();break;
+    case 'mood':d=day(k);d.mood=d.mood===+v?undefined:+v;save();break;
+    case 'tag':d=day(k);tog(d.tags||(d.tags=[]),v);save();break;
+    case 'clear':S={sample:false,mode:null,schema:21,signs:false,med:S.med,len:28,starts:[],days:{}};ui.ob={mode:null,schema:21,date:today(),signs:false};ui.date=today();save();break;
+    case 'set-save':{const g=id=>document.getElementById(id);const name=g('set-name').value.trim();const mg=g('set-mg').value.split(/[;,\s]+/).map(pnum).filter(x=>x!=null&&x>0);
+      if(!name){g('set-err').textContent='Bitte einen Namen für das Medikament angeben.';return}if(!mg.length){g('set-err').textContent='Bitte mindestens eine Tablettenstärke angeben, z.B. 30, 50, 70.';return}
+      S.med={name,mg:[...new Set(mg)].sort((x,y)=>x-y)};S.mode=g('set-mode').value;S.schema=+g('set-schema').value;S.signs=g('set-signs').checked;
+      const l=pnum(g('set-len').value);S.len=l&&l>=20&&l<=45?Math.round(l):28;ui.set=null;save();break}
+    case 'copy':{const el=document.getElementById(b.dataset.t);const fb=()=>{el.hidden=false;const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Text markiert – jetzt kopieren'};
+      try{navigator.clipboard.writeText(el.textContent).then(()=>{b.textContent='Kopiert';setTimeout(render,1400)},fb)}catch(err){fb()}return}
+    case 'import':{try{const s=JSON.parse(document.getElementById('imp').value.trim());if(!s||!Array.isArray(s.starts)||typeof s.days!=='object')throw 0;S=s;S.sample=false;if(S.mode===undefined)S.mode=S.pill?'pille':'natur';delete S.pill;if(S.schema==null)S.schema=21;if(S.signs==null)S.signs=false;save();ui.imp='Sicherung wiederhergestellt.'}catch(err){ui.imp='Das ist keine gültige Sicherung. Bitte den ganzen kopierten Text einfügen.'}break}
+    case 'wipe':ui.wipe=true;break;
+    case 'wipe-no':ui.wipe=false;break;
+    case 'wipe-ok':S={sample:false,mode:S.mode,schema:S.schema,signs:S.signs,med:S.med,len:S.len,starts:[],days:{}};ui.wipe=false;save();break;
+    default:return;
+  }
+  render();
+});
+document.addEventListener('input',e=>{if(e.target.id==='txt'){day(ui.date).text=e.target.value;save()}
+  if(e.target.classList.contains('tm')){const el=e.target;el.classList.remove('bad');if(/^\d{4}$/.test(el.value)&&normT(el.value))el.value=normT(el.value)}});
+document.addEventListener('change',e=>{const id=e.target.id,k=ui.date;
+  if(e.target.classList.contains('tm')){const n=normT(e.target.value);if(n===null){e.target.classList.add('bad');return}e.target.value=n}
+  if(id==='s-from'||id==='s-to'){const d=day(k);d.sleep=d.sleep||{};d.sleep[id==='s-from'?'from':'to']=e.target.value;save();render()}
+  const m=/^d-t(\d)$/.exec(id);if(m){day(k).doses[+m[1]].t=e.target.value;save()}
+  if(id==='set-signs'||id==='ob-signs'){e.target.closest('.chip').classList.toggle('on',e.target.checked);if(id==='ob-signs')ui.ob.signs=e.target.checked}
+});
+render();
+}
+</script>
+<script>
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
