@@ -1,6 +1,6 @@
 // Offline-Unterstützung: Dateien werden auf dem Gerät zwischengespeichert.
 // Bei jeder neuen Version die Nummer erhöhen, damit alle Geräte die neuen Dateien laden.
-const CACHE = 'stimmung-v1';
+const CACHE = 'stimmung-v2';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',

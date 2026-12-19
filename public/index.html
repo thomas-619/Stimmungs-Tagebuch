@@ -495,7 +495,15 @@ document.addEventListener('click',e=>{
   render();
 });
 document.addEventListener('input',e=>{if(e.target.id==='txt'){day(ui.date).text=e.target.value;save()}
-  if(e.target.classList.contains('tm')){const el=e.target;el.classList.remove('bad');if(/^\d{4}$/.test(el.value)&&normT(el.value))el.value=normT(el.value)}});
+  if(e.target.classList.contains('tm')){const el=e.target;el.classList.remove('bad');if(/^\d{4}$/.test(el.value)&&normT(el.value))el.value=normT(el.value);
+    if(/^\d{1,2}[:.]\d{2}$/.test(el.value)&&normT(el.value))storeT(el.id,normT(el.value))}});
+function storeT(id,v){const k=ui.date;if(id==='s-from'||id==='s-to'){const d=day(k);d.sleep=d.sleep||{};d.sleep[id==='s-from'?'from':'to']=v;save()}
+  const m=/^d-t(\d)$/.exec(id);if(m&&day(k).doses[+m[1]]){day(k).doses[+m[1]].t=v;save()}}
+// Beim Wechsel in eine andere App das aktive Feld abschliessen, damit nichts verloren geht
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&document.activeElement&&document.activeElement.blur)document.activeElement.blur()});
+addEventListener('pagehide',()=>{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()});
+// Browser bitten, die Daten dauerhaft zu behalten
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 document.addEventListener('change',e=>{const id=e.target.id,k=ui.date;
   if(e.target.classList.contains('tm')){const n=normT(e.target.value);if(n===null){e.target.classList.add('bad');return}e.target.value=n}
   if(id==='s-from'||id==='s-to'){const d=day(k);d.sleep=d.sleep||{};d.sleep[id==='s-from'?'from':'to']=e.target.value;save();render()}
